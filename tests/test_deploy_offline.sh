@@ -155,6 +155,17 @@ grep -q 'DEPLOY OK' "$TMP/d3.out" && ok "bootstrap deploy reports OK" "marker fo
 grep -q 'bootstrap 模式跳过' "$TMP/d3.out" && ok "bootstrap skips healthcheck" "skipped" \
                   || bad "bootstrap skips healthcheck" "not skipped"
 
+# 8b/8c) 临时路径门禁：渲染产物路径必须等于本次配置值（离线测试配置也指向临时目录）。
+# 与 bin/verify.sh 同逻辑；防止 MOMO_LUCI_VIEW/RPCD_ACL 未重定向时把临时路径写进线上。
+EXPECT_SJ="$TMP/momo/ui/status.json"
+VIEW_SJ=$(grep -o "fs.read('[^']*')" "$TMP/momo/www/status.js" 2>/dev/null | head -1 | sed "s/^fs.read('//; s/')$//")
+[ "$VIEW_SJ" = "$EXPECT_SJ" ] && ok "bootstrap rendered view == conf" "$EXPECT_SJ" \
+                              || bad "bootstrap rendered view == conf" "view=${VIEW_SJ:-<missing>} conf=$EXPECT_SJ"
+ACL_SJ=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(next(iter(d["luci-app-momo"]["read"]["file"])))' \
+    "$TMP/momo/rpcd/momo-status.json" 2>/dev/null || true)
+[ "$ACL_SJ" = "$EXPECT_SJ" ] && ok "bootstrap rendered acl == conf" "$EXPECT_SJ" \
+                             || bad "bootstrap rendered acl == conf" "acl=${ACL_SJ:-<missing>} conf=$EXPECT_SJ"
+
 # 9) 部署不得删掉 guard.sh 自愈 cron（状态页"cron 未配"回归）
 ng=$(grep -c -F '/etc/momo/scripts/guard.sh' "$CRONTAB" 2>/dev/null || echo 0)
 [ "$ng" -eq 1 ] && ok "guard cron preserved once" "1 line" \

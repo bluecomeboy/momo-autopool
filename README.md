@@ -163,7 +163,7 @@ sh bin/healthcheck.sh
 
 - Python / Shell / JS / JSON 语法校验：全部 OK
 - 离线功能测试 `tests/test_offline.py`：**80/80 PASS**（配置三处同源、模板占位符、LuCI 菜单 key 相对路径、luci-compat 纳入部署、DNS 全局出口规则顺序与回退）
-- 部署编排冒烟测试 `tests/test_deploy_offline.sh`：**24/24 PASS**（配置自检、失败中止、锁清理、bootstrap 分级、**guard cron 保留且唯一**、status cron、bootstrap 统一命名、**依赖冲突/服务启动失败均非 0 且提示清晰**、端口重复拒绝）
+- 部署编排冒烟测试 `tests/test_deploy_offline.sh`：**26/26 PASS**（配置自检、失败中止、锁清理、bootstrap 分级、**guard cron 保留且唯一**、status cron、bootstrap 统一命名、**依赖冲突/服务启动失败均非 0 且提示清晰**、端口重复拒绝、**bootstrap 渲染 view/ACL 路径 == 配置**）
 - 插件加固测试 `tests/test_harden_offline.sh`：**17/17 PASS**（853 劫持改写/备份、fd UCI、**重复加固全 skip 不删表**、模板不匹配安全跳过）
 - LuCI 兼容自愈测试 `tests/test_luci_compat_offline.sh`：**8/8 PASS**（压缩单行视图补丁、幂等、覆盖后重打、备份保留）
 - 仓库卫生自检 `tests/test_repo_hygiene.sh`：**8/8 PASS / CLEAN**（敏感文件精确匹配，`env.conf.example` 白名单防误报）
