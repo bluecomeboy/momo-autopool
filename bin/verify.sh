@@ -46,6 +46,24 @@ done
 bad_tokens=$(grep -rl '__BASE__\|__STATUS_JSON__\|__STATUS_PATH__' \
     "$RPCD_UC" "$RPCD_ACL" "$LUCI_MENU" "$LUCI_VIEW" 2>/dev/null || true)
 [ -z "$bad_tokens" ] && ok "templates rendered" "no placeholders" || bad "templates rendered" "$bad_tokens"
+# 临时路径门禁：渲染产物中的 STATUS_JSON 必须与当前配置一致。
+# 根因：旧版离线测试未重定向 MOMO_LUCI_VIEW，把 mktemp 临时目录渲染进线上 status.js → NotFoundError。
+# 这里不禁用 /tmp（离线测试合法使用临时目录），只断言"渲染值 == 配置值"：
+#   线上被污染 → status.js 里的 /tmp/tmp.xxx ≠ /etc/momo/ui/status.json → FAIL；
+#   离线测试（配置与产物同在临时目录）→ 一致 → PASS。
+view_status=$(grep -o "fs.read('[^']*')" "$LUCI_VIEW" 2>/dev/null | head -1 | sed "s/^fs.read('//; s/')$//")
+if [ -n "$view_status" ] && [ "$view_status" = "$STATUS_JSON" ]; then
+    ok "rendered status path" "$STATUS_JSON"
+else
+    bad "rendered status path" "view=${view_status:-<missing>} / conf=$STATUS_JSON"
+fi
+acl_status=$("$PY" -c 'import json,sys;d=json.load(open(sys.argv[1]));print(next(iter(d["luci-app-momo"]["read"]["file"])))' \
+    "$RPCD_ACL" 2>/dev/null || true)
+if [ -n "$acl_status" ] && [ "$acl_status" = "$STATUS_JSON" ]; then
+    ok "rendered acl path" "$STATUS_JSON"
+else
+    bad "rendered acl path" "acl=${acl_status:-<missing>} / conf=$STATUS_JSON"
+fi
 # ucode 语法
 if command -v ucode >/dev/null 2>&1; then
     ucode -c "$RPCD_UC" >/dev/null 2>&1 && ok "ucode syntax" "ok" || bad "ucode syntax" "see ucode -c"

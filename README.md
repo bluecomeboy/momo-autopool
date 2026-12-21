@@ -72,7 +72,8 @@ momo-autopool-portable/
 │   ├── test_deploy_offline.sh      # 部署编排冒烟测试（无需路由）
 │   ├── test_harden_offline.sh      # 插件加固测试（桩化，无需路由）
 │   ├── test_luci_compat_offline.sh # LuCI 压缩视图补丁幂等测试（无需路由）
-│   └── test_repo_hygiene.sh        # 仓库敏感文件精确匹配自检（防误报）
+│   ├── test_repo_hygiene.sh        # 仓库敏感文件精确匹配自检（防误报）
+│   └── test_temp_path_gate.sh      # ★ 发布门禁：临时路径残留检测 + 渲染一致性
 └── docs/
     ├── 01-架构与功能.md
     ├── 02-部署与迁移.md
@@ -166,11 +167,12 @@ sh bin/healthcheck.sh
 - 插件加固测试 `tests/test_harden_offline.sh`：**17/17 PASS**（853 劫持改写/备份、fd UCI、**重复加固全 skip 不删表**、模板不匹配安全跳过）
 - LuCI 兼容自愈测试 `tests/test_luci_compat_offline.sh`：**8/8 PASS**（压缩单行视图补丁、幂等、覆盖后重打、备份保留）
 - 仓库卫生自检 `tests/test_repo_hygiene.sh`：**8/8 PASS / CLEAN**（敏感文件精确匹配，`env.conf.example` 白名单防误报）
+- **临时路径发布门禁 `tests/test_temp_path_gate.sh`：11/11 PASS**（部署源无临时目录字面量、离线测试四个接口路径隔离、四模板全渲染、verify 含渲染一致性断言、实际渲染路径==配置、负向自测确认被污染产物必 FAIL）
 - 配置自检 `bin/check_config.sh` 对 example：**70 PASS / 0 FAIL**；对坏端口/重复端口正确拒绝
 - 模板渲染测试：占位符全部正确替换，渲染后 JSON 合法
 - `gen.py pick` / `gen.py build` 端到端（样例订阅）：产出合法 profile，端口/URL/规则路径均来自适配层
 
-实机落地已于 2026-12-20 在目标路由完成：单命令部署 `DEPLOY OK`，路由端 `verify.sh` **24 PASS / 0 FAIL**、`healthcheck` doctor OK；853 劫持、fd 16384、状态页菜单、自愈 cron 与心跳均已核对。同日补修 LuCI 兼容自愈脚本（压缩视图补丁 EOF 追加），已同步路由并确认补丁生效、循环停止。落地后的回归修复与现行门禁见 `docs/02-部署与迁移.md` 第 2.0.1 节。
+实机落地已于 2026-12-20 在目标路由完成：单命令部署 `DEPLOY OK`，路由端 `verify.sh` **24 PASS / 0 FAIL**（旧版实测；新增 2 项渲染路径一致性断言后本地期望 26 PASS，路由待复核）、`healthcheck` doctor OK；853 劫持、fd 16384、状态页菜单、自愈 cron 与心跳均已核对。同日补修 LuCI 兼容自愈脚本（压缩视图补丁 EOF 追加），已同步路由并确认补丁生效、循环停止。落地后的回归修复与现行门禁见 `docs/02-部署与迁移.md` 第 2.0.1 节。
 
 ## 7. 文档索引
 
