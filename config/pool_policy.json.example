@@ -56,7 +56,7 @@
  "allow_multi_server": 1,
  "udp_urltest_url": "http://www.gstatic.com/generate_204",
  "dns_global": true,
- "dns_global_server": "https://1.1.1.1/dns-query",
+ "dns_global_server": "https://cloudflare-dns.com/dns-query",
  "dns_global_server_name": "cloudflare-dns.com",
  "dns_global_detour": "PROXY",
  "dns_force_proxy_domains": [

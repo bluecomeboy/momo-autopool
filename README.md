@@ -68,9 +68,11 @@ momo-autopool-portable/
 │   ├── migrate.sh                  # 跨路由导出/导入配置与状态
 │   └── uninstall.sh                # 卸载 / 从备份回滚
 ├── tests/
-│   ├── test_offline.py             # 离线功能测试（无需路由）
+│   ├── test_offline.py             # 离线功能测试（无需路由，python3 运行）
 │   ├── test_deploy_offline.sh      # 部署编排冒烟测试（无需路由）
-│   └── test_harden_offline.sh      # 插件加固测试（桩化，无需路由）
+│   ├── test_harden_offline.sh      # 插件加固测试（桩化，无需路由）
+│   ├── test_luci_compat_offline.sh # LuCI 压缩视图补丁幂等测试（无需路由）
+│   └── test_repo_hygiene.sh        # 仓库敏感文件精确匹配自检（防误报）
 └── docs/
     ├── 01-架构与功能.md
     ├── 02-部署与迁移.md
@@ -95,7 +97,7 @@ ssh root@<router> 'cd /etc/momo/autopool && sh bin/deploy.sh --install-deps --bo
 > **部署后立即重建**：再加 `--rebuild`（异步触发，不阻塞）。
 > **含 momo 插件层加固**：再加 `--harden`，把 DoT 853 纳入 DNS 劫持、把 sing-box fd 上限写入 UCI、并用安全重启收敛单实例（改插件文件前自动备份；默认关，需显式开启）。
 
-**前置条件**：① 目标机为 OpenWrt/Kwrt 且为 root；② 已有 `opkg/uci/ubus/curl/flock`（`--install-deps` 负责补 `momo`/`luci-app-momo`/`sing-box`）；③ 整包保持 `core/ ui/ lib/ config/ bin/` 同级相对结构；④ 首次部署核对 `config/env.conf` 的路径与端口（缺省时脚本自动生成模板副本，按 `docs/03-配置参考.md` 修改）；⑤ 关键端口（API 9090 / mixed 7891 / DNS 1053 / redirect 2080）未被其他进程占用（部署前默认检查，可用 `DEPLOY_PORT_CHECK=0` 关闭）。
+**前置条件**：① 目标机为 OpenWrt/Kwrt（opkg 环境）且为 root，架构 mipsel_24kc / aarch64 / x86_64 均可（sing-box 需有对应架构二进制）；② 已有 **Python 3.x**（仅标准库、无 pip 依赖）与基础命令 `opkg/uci/ubus/curl/ip/awk/sed/grep/md5sum/setsid/logread/crontab/flock`（`preflight.sh` 逐项检查；缺 `flock` 直接退出码 2；`--install-deps` 只补 `momo`/`luci-app-momo`/`sing-box`，Python 与基础命令需固件自带或手动 `opkg install`）；③ 整包保持 `core/ ui/ lib/ config/ bin/` 同级相对结构（源码放 `/etc/momo/autopool`，运行时文件由 `install.sh` 复制到 `/etc/momo/auto` 等系统路径；源码包**无需手动 chmod**，脚本均以 `sh`/`python3` 显式调用，安装时自动设权限）；④ 首次部署核对 `config/env.conf` 的路径与端口（缺省时脚本自动生成模板副本，按 `docs/03-配置参考.md` 修改）；⑤ 关键端口（API 9090 / mixed 7891 / DNS 1053 / redirect 2080）未被其他进程占用（部署前默认检查，可用 `DEPLOY_PORT_CHECK=0` 关闭）。
 
 部署脚本会：加载 `config/defaults.sh` 统一默认参数 → 校验 `env.conf` → **端口占用检查** → 探测/按需安装依赖 → 备份并渲染安装 → 启动服务 →（可选）插件层加固 → 运行 `verify.sh`（bootstrap 下跳过 `healthcheck`）。全程有时间戳日志（`$BASE/logs/deploy-*.log`），重复执行安全（幂等 + 并发锁 + 重建互斥）。**现行落地方案（基线快照、强制不变式、部署后核对、菜单缓存/自愈 cron 回归处置、发布门禁）见 `docs/02-部署与迁移.md` 第 2.0.1 节**；常见失败处理见同文档「常见失败与处理」。
 
@@ -163,6 +165,7 @@ sh bin/healthcheck.sh
 - 部署编排冒烟测试 `tests/test_deploy_offline.sh`：**24/24 PASS**（配置自检、失败中止、锁清理、bootstrap 分级、**guard cron 保留且唯一**、status cron、bootstrap 统一命名、**依赖冲突/服务启动失败均非 0 且提示清晰**、端口重复拒绝）
 - 插件加固测试 `tests/test_harden_offline.sh`：**17/17 PASS**（853 劫持改写/备份、fd UCI、**重复加固全 skip 不删表**、模板不匹配安全跳过）
 - LuCI 兼容自愈测试 `tests/test_luci_compat_offline.sh`：**8/8 PASS**（压缩单行视图补丁、幂等、覆盖后重打、备份保留）
+- 仓库卫生自检 `tests/test_repo_hygiene.sh`：**8/8 PASS / CLEAN**（敏感文件精确匹配，`env.conf.example` 白名单防误报）
 - 配置自检 `bin/check_config.sh` 对 example：**70 PASS / 0 FAIL**；对坏端口/重复端口正确拒绝
 - 模板渲染测试：占位符全部正确替换，渲染后 JSON 合法
 - `gen.py pick` / `gen.py build` 端到端（样例订阅）：产出合法 profile，端口/URL/规则路径均来自适配层
