@@ -1,0 +1,18 @@
+{
+    "luci-app-momo": {
+        "description": "Allow LuCI to read rebuild status, trigger a manual rebuild and edit heartbeat settings",
+        "read": {
+            "ubus": {
+                "momo.rebuild": [ "trigger", "safe_restart", "set_heartbeat", "set_policy" ]
+            },
+            "file": {
+                "__STATUS_JSON__": ["read"]
+            }
+        },
+        "write": {
+            "ubus": {
+                "momo.rebuild": [ "trigger", "safe_restart", "set_heartbeat", "set_policy" ]
+            }
+        }
+    }
+}

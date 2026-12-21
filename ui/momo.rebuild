@@ -1,0 +1,93 @@
+#!/usr/bin/ucode
+
+'use strict';
+
+import { popen } from 'fs';
+
+const methods = {
+	trigger: {
+		call: function() {
+			let line = '';
+			const p = popen('/bin/bash __BASE__/manual_build.sh 2>&1');
+			if (p) {
+				line = trim(p.read('all'));
+				p.close();
+			}
+			let tag = '', pid = '';
+			const parts = split(line, ' ');
+			if (length(parts) > 0)
+				tag = parts[0];
+			if (length(parts) > 1) {
+				const kv = split(parts[1], '=');
+				if (length(kv) > 1 && kv[0] == 'pid')
+					pid = kv[1];
+			}
+			return { success: (tag == 'OK'), pid: pid, message: line };
+		}
+	},
+
+	safe_restart: {
+		call: function() {
+			let line = '';
+			const p = popen('/bin/sh /etc/momo/auto/trigger_safe_restart.sh 2>&1');
+			if (p) {
+				line = trim(p.read('all'));
+				p.close();
+			}
+			let tag = '', pid = '';
+			const parts = split(line, ' ');
+			if (length(parts) > 0)
+				tag = parts[0];
+			if (length(parts) > 1) {
+				const kv = split(parts[1], '=');
+				if (length(kv) > 1 && kv[0] == 'pid')
+					pid = kv[1];
+			}
+			return { success: (tag == 'OK'), pid: pid, message: line };
+		}
+	},
+
+	set_heartbeat: {
+		args: {
+			stale: 'str',
+			minutes: 'str'
+		},
+		call: function(req) {
+			let args = req.args || {};
+			let stale = trim(args.stale ?? '');
+			let minutes = trim(args.minutes ?? '');
+			if (!match(stale, /^[0-9]+$/) || !match(minutes, /^[0-9]+$/))
+				return { success: false, message: '参数必须为整数' };
+
+			let line = '';
+			const p = popen('/bin/sh __BASE__/set_heartbeat.sh ' + stale + ' ' + minutes + ' 2>&1');
+			if (p) {
+				line = trim(p.read('all'));
+				p.close();
+			}
+			return { success: match(line, /^OK/) != null, message: line };
+		}
+	},
+
+	set_policy: {
+		args: {
+			min_bw: 'str'
+		},
+		call: function(req) {
+			let args = req.args || {};
+			let bw = trim(args.min_bw ?? '');
+			if (!match(bw, /^[0-9]+$/))
+				return { success: false, message: '参数必须为整数' };
+
+			let line = '';
+			const p = popen('/bin/sh __BASE__/set_policy.sh ' + bw + ' 2>&1');
+			if (p) {
+				line = trim(p.read('all'));
+				p.close();
+			}
+			return { success: match(line, /^OK/) != null, message: line };
+		}
+	}
+};
+
+return { 'momo.rebuild': methods };

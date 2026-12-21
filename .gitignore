@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+config/env.conf
+*.bak
+*.bak-*
+*.imported
+tests/_smoke/
+.verify/

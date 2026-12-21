@@ -1,0 +1,46 @@
+MIT License
+
+Copyright (c) 2026 momo-autopool contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## 致谢 / Acknowledgements
+
+本项目是对 OpenWrt 上 momo 插件的二次开发与工程化封装。以下开源项目为本
+项目提供了基础、依赖或灵感，谨此致谢（本项目按其各自许可证使用，未修改
+其授权条款）：
+
+- **momo / OpenWrt-momo** — https://github.com/nikkinikki-org/OpenWrt-momo
+  OpenWrt 上的 sing-box 透明代理插件。本项目的 `measure.sh`、`measure_bw.py`
+  等实测脚本保留了插件原始逻辑，核心流水线在 momo 既有框架之上叠加质量
+  筛选、自愈与可观测能力，未改动 momo 插件本体。
+- **sing-box** — https://github.com/SagerNet/sing-box
+  高性能通用代理引擎，本项目生成并热加载的 profile 由其驱动。
+- **yacd** — https://github.com/haishanh/yacd
+  Clash API 控制面板；项目的状态胶囊注入（`yacd_patch.py`）基于其静态资源。
+- **OpenWrt / LuCI** — https://github.com/openwrt/openwrt 与 https://github.com/openwrt/luci
+  提供 opkg/uci/ubus/rpcd 及 LuCI Web 界面框架，状态页与在线操作接口依赖于此。
+- **mihomo / Clash API 规范** — https://github.com/MetaCubeX/mihomo
+  external-control API（`/proxies`、`/connections` 等）为本项目的节点优选、
+  链路观测与在线操作提供了接口基础。
+
+感谢上述项目作者与贡献者的工作。若你认为是某段代码的原始来源但未在此处
+列出，欢迎通过 Issue 告知，以便补充致谢。

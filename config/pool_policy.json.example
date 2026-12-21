@@ -1,0 +1,67 @@
+{
+ "pool_size": 0,
+ "regions": {
+  "NL": 999,
+  "SG": 999,
+  "US": 999,
+  "DE": 999,
+  "??": 999,
+  "FR": 999,
+  "ES": 999,
+  "GB": 999,
+  "HK": 999,
+  "TW": 999,
+  "CA": 999,
+  "MX": 999,
+  "JP": 999,
+  "RO": 999,
+  "TH": 999
+ },
+ "types": [
+  "ss",
+  "http",
+  "vless",
+  "trojan",
+  "anytls",
+  "hysteria2",
+  "vmess"
+ ],
+ "type_rank": {
+  "ss": 0,
+  "http": 1,
+  "trojan": 2,
+  "vless": 3,
+  "anytls": 4,
+  "hysteria2": 5,
+  "vmess": 6
+ },
+ "max_load_pct": 100,
+ "exclude_name_patterns": [
+  "Local ISP",
+  "🇨🇳"
+ ],
+ "min_success": 3,
+ "min_pool_ok": 30,
+ "max_avg_delay_ms": 999999,
+ "fail_penalty_ms": 900,
+ "urltest": {
+  "url": "http://www.gstatic.com/generate_204",
+  "interval": "2m",
+  "tolerance": 700
+ },
+ "max_pool_size": 250,
+ "min_bandwidth_kbs": 300,
+ "udp_pool_size": 8,
+ "min_pool_ok_final": 6,
+ "allow_multi_server": 1,
+ "udp_urltest_url": "http://www.gstatic.com/generate_204",
+ "dns_global": true,
+ "dns_global_server": "https://1.1.1.1/dns-query",
+ "dns_global_server_name": "cloudflare-dns.com",
+ "dns_global_detour": "PROXY",
+ "dns_force_proxy_domains": [
+  "browserleaks.com",
+  "browserleaks.org",
+  "browserleaks.net"
+ ]
+}
