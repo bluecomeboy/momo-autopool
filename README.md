@@ -178,7 +178,34 @@ sh bin/healthcheck.sh
 
 实机落地已于 2026-12-20 在目标路由完成：单命令部署 `DEPLOY OK`，路由端 `verify.sh` **26 PASS / 0 FAIL**（2026-12-21 同步新版后路由实测，含 2 项渲染路径一致性断言）、`healthcheck` doctor OK；853 劫持、fd 16384、状态页菜单、自愈 cron 与心跳均已核对。同日补修 LuCI 兼容自愈脚本（压缩视图补丁 EOF 追加），已同步路由并确认补丁生效、循环停止。落地后的回归修复与现行门禁见 `docs/02-部署与迁移.md` 第 2.0.1 节。
 
-## 7. 文档索引
+## 7. 版本更新记录
+
+### v1.2.2（2026-12-22）— OOM 根因诊断与内存防线
+
+本轮聚焦路由在大规模重建时的 OOM（内存耗尽）问题：先深度定位根因，再把结论与防护固化进项目。系统层已稳定（无 OOM、内存充裕、load 低）；节点质量问题需换订阅源解决，与内存无关。
+
+**新增 / 变更**
+
+- **OOM 根因深度诊断**（`docs/05-运维手册.md` 5.11 节）：实测推翻三个旧判断——出站数非主因（1313 出站 RSS 仅 70MB）、探测非并发（串行单 curl）、Go 堆未泄漏（全系统匿名页仅 30MB）；给出三层根因：sing-box 因 `oom_score` 最高（769 vs 其他 668）成为替罪羊、真正峰值来自重建窗口的 Python 大 JSON 堆与 page cache、OOM→guard 重启→watcher 重建的恶性循环；并说明"重启只是清零、不是修复"
+- **三道内存防线**：配置瘦身（出站 562→89，降基线）、zram 200MB swap（峰值换页、开机自启）、GOMEMLIMIT 128MiB（插件原生 uci 选项 `momo.procd.env_go_mem_limit`，Go heap 主动 GC，升级不覆盖）；以 1313 出站压力测试验证 OOM=0、内存未跌破 120MB
+- **doctor.sh 新增 4 项只读自检**（`core/doctor.sh`）：GOMEMLIMIT 注入、zram 挂载、OOM 累计计数（历史项不判 FAIL）、oom_score top；`/proc` 扫描加存在性保护消除噪声，原 8 项保留
+- **两项"评估后不做"决策**（记入 5.11 节）：sing-box `oom_score_adj=-100` 会把刀转向 rpcd/nginx（后台与 WiFi 断）、重建脚本正 adj 在 SIGKILL 下触发不了回滚 trap——均不实施
+- **修复历史漂移**：运行时 `/etc/momo/auto/gen.py` 第 717 行 DoH 兜底由旧 IP 形式 `1.1.1.1/dns-query` 更新为 `cloudflare-dns.com`，与源码包一致
+- 版本行升至 v1.2.2；`docs/02-部署与迁移.md` 变更记录补一行
+
+**验证**：本地离线全绿（deploy 26/26、harden 17/17、luci 8/8、hygiene CLEAN、临时路径门禁 11/11）；路由 doctor 实跑全绿；本地提交、路由三处 md5 一致。
+
+> 节点选择原则不变：AUTO 按 urltest 优选；用户指定节点保持；指定节点失效才自动切回 AUTO。
+
+### v1.2.1（2026-12-21）— 门禁与回归修复版
+
+临时路径发布门禁（11/11 PASS）、装后渲染一致性断言（verify 26 PASS）、离线测试路径隔离、DNS 兜底域名形式、状态页菜单缓存自愈块修复。详见 [Release v1.2.1](https://github.com/bluecomeboy/momo-autopool/releases/tag/v1.2.1)。
+
+### v1.2（2026-12-20）— 首个可迁移版本
+
+订阅池聚合与质量筛选、自愈重建、状态面板、一键部署、全局 DNS 出口与防泄漏、节点优选原则。详见 [Release v1.2](https://github.com/bluecomeboy/momo-autopool/releases/tag/v1.2)。
+
+## 8. 文档索引
 
 - [01 架构与功能](docs/01-架构与功能.md)
 - [02 部署与迁移](docs/02-部署与迁移.md)
@@ -186,7 +213,7 @@ sh bin/healthcheck.sh
 - [04 兼容性](docs/04-兼容性.md)
 - [05 运维手册](docs/05-运维手册.md)
 
-## 8. 许可证与致谢
+## 9. 许可证与致谢
 
 本项目以 **MIT 许可证** 发布（见 [LICENSE](LICENSE)）。项目建立在 momo 插件、
 sing-box、yacd、OpenWrt/LuCI 等开源项目之上，具体致谢见 `LICENSE` 末尾的
