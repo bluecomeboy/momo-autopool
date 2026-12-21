@@ -1,6 +1,7 @@
 #!/bin/bash
-# momo 自检：单实例断言 + FATAL + API + AUTO/UDP 状态，快检默认不碰节点实测。
+# momo 自检：单实例断言 + FATAL + API + AUTO/UDP + 内存防线，快检默认不碰节点实测。
 # usage: ./doctor.sh [--deep]    --deep 额外跑 YouTube 代理实测
+# 内存防线项只读：GOMEMLIMIT / zram swap / OOM 计数 / oom_score，见 docs/05 5.11
 _ADAPT="$(dirname "$0")/../lib/adapt.sh"; [ -f "$_ADAPT" ] || _ADAPT="$(dirname "$0")/adapt.sh"
 . "$_ADAPT" || { echo "adapt layer missing" >&2; exit 1; }
 cd "$BASE" || exit 1
@@ -94,6 +95,44 @@ if [ -n "$SRC_DIR" ] && [ -d "$SRC_DIR" ]; then
 	done
 	[ -z "$DRIFT" ] && ok "config drift" "none" || bad "config drift" "diff:$DRIFT"
 fi
+
+# 7.1) 内存防线：GOMEMLIMIT 是否注入 sing-box（见 docs/05 5.11）
+GM=$(for x in /proc/[0-9]*; do
+	[ -r "$x/cmdline" ] || continue
+	c=$(tr '\0' ' ' < "$x/cmdline" 2>/dev/null)
+	case "$c" in *"/usr/bin/sing-box -D"*)
+		tr '\0' '\n' < "$x/environ" 2>/dev/null | sed -n 's/^GOMEMLIMIT=//p' | head -1
+	;; esac
+done | head -1)
+if [ -n "$GM" ]; then
+	ok "GOMEMLIMIT" "$GM"
+else
+	bad "GOMEMLIMIT" "unset - OOM protection missing (docs/05 5.11)"
+fi
+
+# 7.2) 内存防线：zram swap 是否挂载
+SW=$(awk '$1=="/dev/zram0" {print $4}' /proc/swaps 2>/dev/null)
+if [ -n "$SW" ]; then
+	ok "zram swap" "mounted (used ${SW}KB)"
+else
+	bad "zram swap" "not mounted - peak OOM risk (docs/05 5.11)"
+fi
+
+# 7.3) OOM 累计计数（历史项，不作为当前失败判据）
+OOM=$(logread 2>/dev/null | grep -c "Killed process.*sing-box")
+if [ "$OOM" -eq 0 ]; then
+	ok "OOM kills (sing-box)" "0"
+else
+	ok "OOM kills (sing-box)" "$OOM historic - single instance healthy now"
+fi
+
+# 7.4) 当前 oom_score 最高进程（观察 sing-box 是否仍是首选受害者）
+TOP=$(for x in /proc/[0-9]*; do
+	[ -r "$x/oom_score" ] || continue
+	s=$(cat "$x/oom_score" 2>/dev/null)
+	[ -n "$s" ] && printf '%s %s\n' "$s" "${x##*/}"
+done | sort -rn | head -1)
+[ -n "$TOP" ] && ok "oom_score top" "$TOP (pid/rank)"
 
 # 8) 深检：YouTube 走代理实测
 if [ "${1:-}" = "--deep" ]; then
