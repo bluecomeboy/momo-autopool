@@ -714,7 +714,7 @@ def build(src, out, pool=None, pol=None, no_auto=False, dead=None, schema='auto'
     ]
     dns_final = 'doh-cn'
     if dns_global:
-        g_server = pol.get('dns_global_server') or 'https://1.1.1.1/dns-query'
+        g_server = pol.get('dns_global_server') or 'https://cloudflare-dns.com/dns-query'
         g_detour = pol.get('dns_global_detour') or 'PROXY'
         g_sni = pol.get('dns_global_server_name')
         g_server_entry = {'type': 'https', 'tag': 'doh-global', 'detour': g_detour}
