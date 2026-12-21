@@ -1,0 +1,4 @@
+# 强制所有文本文件在仓库与工作区均使用 LF 行尾。
+# 本项目脚本部署到 OpenWrt/Linux 路由执行，CRLF 会导致 shebang 失效（#!/bin/sh\r）。
+# text=auto 让 Git 自动识别二进制文件，仅对文本文件施加 eol=lf。
+* text=auto eol=lf
