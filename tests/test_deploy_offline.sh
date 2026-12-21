@@ -32,6 +32,21 @@ printf '*/2 * * * * /etc/momo/scripts/guard.sh\n' > "$CRONTAB"
 GOOD="$TMP/env.conf"
 sed "s#/etc/momo#$TMP/momo#g; s#/tmp/\.momo_deploy_lock#$TMP/deploy.lock#g" \
     "$ROOT/config/env.conf.example" > "$GOOD"
+# 关键：LuCI/rpcd 视图路径不在 /etc/momo 下，sed 覆盖不到。若不重定向，
+# 在真路由上跑本测试时 install.sh 会把渲染后的 status.js 写到线上 /www，
+# 且把 __STATUS_JSON__ 渲染成 $TMP/... 路径 → 状态页 NotFoundError。
+# 这些键在 env.conf 中以 MOMO_ 前缀定义，source 时会覆盖同名导出变量，故在此追加覆盖。
+mkdir -p "$TMP/momo/www" "$TMP/momo/rpcd" "$TMP/momo/menu.d"
+cat >> "$GOOD" <<EOF
+MOMO_LUCI_VIEW=$TMP/momo/www/status.js
+MOMO_RPCD_UC=$TMP/momo/rpcd/momo.rebuild
+MOMO_RPCD_ACL=$TMP/momo/rpcd/momo-status.json
+MOMO_LUCI_MENU=$TMP/momo/menu.d/luci-app-momo-status.json
+LUCI_VIEW=\$MOMO_LUCI_VIEW
+RPCD_UC=\$MOMO_RPCD_UC
+RPCD_ACL=\$MOMO_RPCD_ACL
+LUCI_MENU=\$MOMO_LUCI_MENU
+EOF
 
 printf '=== deploy offline smoke tests ===\n'
 
